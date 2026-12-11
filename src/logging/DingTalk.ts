@@ -122,8 +122,15 @@ function signUrl(secret: string): string {
     return `&timestamp=${timestamp}&sign=${encodeURIComponent(sign)}`
 }
 
+// Mobile app token exchange timeouts are transient and already skip app-only activities.
+// Keep them out of DingTalk so a single flaky request doesn't page everyone.
+function isTransientAppLoginError(content: string): boolean {
+    return content.includes('[LOGIN-APP]') && content.includes('App access error')
+}
+
 export async function sendDingTalk(config: WebhookDingTalkConfig, content: string, level: LogLevel): Promise<void> {
     if (!config?.accessToken) return
+    if (isTransientAppLoginError(content)) return
 
     const message = formatDingTalkContent(content, level)
 
